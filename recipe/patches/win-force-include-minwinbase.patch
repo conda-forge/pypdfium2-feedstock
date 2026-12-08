@@ -1,0 +1,23 @@
+diff --git a/patches/win/build.patch b/patches/win/build.patch
+--- a/patches/win/build.patch
++++ b/patches/win/build.patch
+@@ -22,3 +22,19 @@
+ +        args.append(os.environ.get('WindowsSDKVersion', SDK_VERSION).rstrip('\\'))
+          variables = _LoadEnvFromBat(args)
+      return _ExtractImportantEnvironment(variables)
++diff --git a/config/win/BUILD.gn b/config/win/BUILD.gn
++--- a/config/win/BUILD.gn
+++++ b/config/win/BUILD.gn
++@@ -313,4 +313,12 @@
++     "_WIN32_WINNT=0x0A00",
++     "WINVER=0x0A00",
++   ]
+++  cflags = [
+++    # Some installed Windows SDK versions have a header-ordering issue where
+++    # minwinbase.h (FILE_INFO_BY_HANDLE_CLASS etc.) is not yet visible when
+++    # winbase.h/fileapifromapp.h need it. Force it early to avoid this
+++    # regardless of which SDK version ends up being used.
+++    "/FI",
+++    "minwinbase.h",
+++  ]
++ }

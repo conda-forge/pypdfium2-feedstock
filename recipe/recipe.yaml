@@ -20,6 +20,20 @@ source:
     # CI environment already reports via %WindowsSDKVersion%, falling back to the
     # original hardcoded version if that's unset.
     - patches/win-sdk-version-env.patch
+    # The CI image has several Windows SDK versions installed side by side
+    # (10.0.17763.0, 10.0.19041.0, 10.0.22621.0, 10.0.26100.0); %WindowsSDKVersion%
+    # (used by the patch above) resolves to 10.0.26100.0. That SDK's headers hit a
+    # real clang-cl compile error while building third_party/icu:
+    # "unknown type name 'FILE_INFO_BY_HANDLE_CLASS'" from fileapi.h, because
+    # minwinbase.h (which declares it) hasn't been parsed yet when
+    # windows.h -> winbase.h -> fileapifromapp.h -> fileapi.h needs it. This adds a
+    # third diff section to the same patches/win/build.patch, forcing an early
+    # include of minwinbase.h for every C/C++ compile via the "winver" compiler
+    # config in build/config/win/BUILD.gn (confirmed to be applied globally,
+    # including to third_party targets like icu) -- the same /FI technique Chromium
+    # itself already uses for precompiled headers, and prior art (Mozilla bug
+    # 1585472) for this exact class of Windows-SDK header-ordering bug.
+    - patches/win-force-include-minwinbase.patch
 
 build:
   number: 0
