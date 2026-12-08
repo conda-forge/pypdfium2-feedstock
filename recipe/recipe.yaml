@@ -10,6 +10,16 @@ source:
   # NOTE: the GH release contains the test folder that is not available in the PyPI release.
   url: https://github.com/pypdfium2-team/pypdfium2/archive/refs/tags/${{ version }}.zip
   sha256: dc6d568fbb4337cb77d578a99a72d347d0aedb9f0270218cf7ab94367b0cf86f
+  patches:
+    # pypdfium2's own patches/win/build.patch (applied by its setup code to the
+    # vendored pdfium "build" checkout) explicitly pins build/toolchain/win/setup_toolchain.py's
+    # live vcvarsall.bat invocation to a hardcoded Windows SDK version. If that exact
+    # version isn't installed on the CI image, gn gen fails with
+    # 'Path "...\include\<version>\um" ... does not exist'. This appends a second
+    # diff section to that same patch file so it instead prefers the SDK version the
+    # CI environment already reports via %WindowsSDKVersion%, falling back to the
+    # original hardcoded version if that's unset.
+    - patches/win-sdk-version-env.patch
 
 build:
   number: 0
