@@ -1,0 +1,18 @@
+diff --git a/patches/win/build.patch b/patches/win/build.patch
+--- a/patches/win/build.patch
++++ b/patches/win/build.patch
+@@ -11,3 +11,14 @@
+        depsformat = "msvc"
+        outputs = [ "$object_subdir/{{source_name_part}}.res" ]
+        description = "RC {{output}}"
++diff --git a/toolchain/win/setup_toolchain.py b/toolchain/win/setup_toolchain.py
++--- a/toolchain/win/setup_toolchain.py
+++++ b/toolchain/win/setup_toolchain.py
++@@ -207,6 +207,6 @@
++         # Explicitly specifying the SDK version to build with to avoid accidentally
++         # building with a new and untested SDK. This should stay in sync with the
++         # packaged toolchain in build/vs_toolchain.py.
++-        args.append(SDK_VERSION)
+++        args.append(os.environ.get('WindowsSDKVersion', SDK_VERSION).rstrip('\\'))
++         variables = _LoadEnvFromBat(args)
++     return _ExtractImportantEnvironment(variables)
