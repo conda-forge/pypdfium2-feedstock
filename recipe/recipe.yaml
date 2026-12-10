@@ -1,6 +1,6 @@
 context:
   name: pypdfium2
-  version: "5.13.0"
+  version: "5.15.2"
 
 package:
   name: ${{ name|lower }}
@@ -9,14 +9,26 @@ package:
 source:
   # NOTE: the GH release contains the test folder that is not available in the PyPI release.
   url: https://github.com/pypdfium2-team/pypdfium2/archive/refs/tags/${{ version }}.zip
-  sha256: 03a8af16b50f3cecebfb76d0d027a0ffb907aed9cc150ae8c07b98e0eaae4dce
+  sha256: cb1a02de1027131c44dbe3ef890b55f8f356349e4a983b03ba80e98db9af783c
 
 build:
-  number: 1
+  number: 0
   script:
-    - if: unix
+    # On Linux, bind against conda-forge's pdfium: the bindings are generated
+    # from its headers at build time, so they match the library's ABI.
+    - if: linux
+      then: |
+        export PKG_CONFIG_PATH="${PREFIX}/lib/pkgconfig"
+        # Pass the pdfium build number (e.g. 8149 from 159.0.8149.0) explicitly:
+        # pypdfium2's own pkg-config probe does not capture stdout and crashes (5.15.2).
+        export PDFIUM_PLATFORM="system-search:$(pkg-config --modversion libpdfium | cut -d. -f3)"
+        export PDFIUM_BINARY="${PREFIX}/lib/libpdfium.so"
+        export PDFIUM_HEADERS="${PREFIX}/include/pdfium"
+        CTYPESGEN_PIN='1' ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+    - if: osx
       then: CTYPESGEN_PIN='1' ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
-      else: |
+    - if: win
+      then: |
         set PDFIUM_BINDINGS=reference
         set PDFIUM_PLATFORM=sourcebuild-toolchained
         ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
@@ -35,6 +47,8 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ stdlib("c") }}
     - git
+    - if: linux
+      then: pkgconf
   host:
     - python
     - setuptools
@@ -42,8 +56,16 @@ requirements:
     - wheel
     - ctypesgen-pypdfium2-team >=5.4.0
     - pip
+    - if: linux
+      then: pdfium
   run:
     - python
+    # pdfium's run_exports pins the build the bindings were generated against
+  ignore_run_exports:
+    # on linux the C compiler only preprocesses the pdfium headers, nothing is linked
+    by_name:
+      - if: linux
+        then: libgcc
 
 tests:
   - python:
@@ -60,7 +82,11 @@ tests:
         - tests/
     script:
       # test_const_converters[mapping11-True-items11] is deselected due to an erroneous failure unrelated to the package itself
-      - pytest -vvv ./tests/ --deselect tests/test_misc.py::test_const_converters[mapping11-True-items11]
+      # test_render_page_alpha checks an anti-aliased glyph-edge pixel exactly; with conda-forge's
+      # pdfium (unbundled freetype) it differs by a few alpha levels (189 vs 186)
+      - if: linux
+        then: pytest -vvv ./tests/ --deselect tests/test_misc.py::test_const_converters[mapping11-True-items11] --deselect tests/test_rendering.py::test_render_page_alpha
+        else: pytest -vvv ./tests/ --deselect tests/test_misc.py::test_const_converters[mapping11-True-items11]
 
 about:
   summary: Python bindings to PDFium
