@@ -60,9 +60,7 @@ requirements:
       then: pdfium
   run:
     - python
-    # the bindings are generated against this pdfium build's headers
-    - if: linux
-      then: ${{ pin_compatible('pdfium', upper_bound='x.x.x') }}
+    # pdfium's run_exports pins the build the bindings were generated against
   ignore_run_exports:
     # on linux the C compiler only preprocesses the pdfium headers, nothing is linked
     by_name:
