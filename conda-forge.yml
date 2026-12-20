@@ -12,4 +12,4 @@ provider:
   osx_arm64: azure
 bot:
   automerge: true
-  inspection: update-grayskull
+  inspection: update
