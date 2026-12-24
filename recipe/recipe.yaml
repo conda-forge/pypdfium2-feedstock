@@ -1,5 +1,5 @@
 context:
-  version: "5.15.2"
+  version: "5.16.0"
 
 package:
   name: pypdfium2
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://files.pythonhosted.org/packages/source/p/pypdfium2/pypdfium2-${{ version }}.tar.gz
-  sha256: 0185193bbdf0cc39f0bf31954c25f12edb81048bcb628ea4fc3dccf8d2ce2aef
+  sha256: 01e75d8135831372b9dbce0ca35800d9782771a1197778f74ccbc72a9084c552
 
 build:
   number: 0
